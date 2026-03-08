@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>DEVICE:</title>
+  <link rel="icon" href="favicon.png" type="image/png">
+  <style>
+    @font-face {
+      font-family: 'pixelmplus12regular';
+      src: url('pixelmplus12-regular-webfont.woff2') format('woff2'),
+           url('pixelmplus12-regular-webfont.woff') format('woff');
+      font-weight: normal; font-style: normal;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin:0; height:100%; overflow:hidden; background:#000; }
+
+    #tagline {
+      position:fixed; bottom:18px; left:0; width:100%;
+      text-align:center; font-family:pixelmplus12regular,monospace;
+      font-size:12px; color:#4269b8; opacity:0; letter-spacing:3px;
+      pointer-events:none; text-shadow:0 0 8px #4269b8; z-index:10;
+      transition:opacity 0.8s;
+    }
+
+    /* ── intro ── */
+    #intro-screen {
+      position:fixed; inset:0; background:#000;
+      display:none; flex-direction:column; align-items:center; justify-content:center;
+      z-index:100; opacity:0; transition:opacity 0.5s;
+    }
+    #intro-screen.show { display:flex; }
+    #intro-screen.visible { opacity:1; }
+    #beeper-label {
+      font-family:pixelmplus12regular,monospace;
+      font-size:13px; color:#4269b8; letter-spacing:5px;
+      text-shadow:0 0 10px #4269b8; margin-bottom:24px;
+      opacity:0; transition:opacity 0.4s;
+    }
+    #beeper-label.show { opacity:1; }
+    #beeper-btn {
+      font-family:pixelmplus12regular,monospace;
+      font-size:22px; color:#fff; letter-spacing:4px;
+      text-shadow:0 0 12px #4269b8,0 0 40px #4269b8;
+      cursor:pointer; border:1px solid #4269b8; padding:16px 40px;
+      background:transparent;
+      box-shadow:0 0 20px rgba(66,105,184,0.2),inset 0 0 20px rgba(66,105,184,0.05);
+      transition:all 0.15s; opacity:0;
+    }
+    #beeper-btn.show { opacity:1; }
+    #beeper-btn:hover {
+      background:rgba(66,105,184,0.15);
+      box-shadow:0 0 40px rgba(66,105,184,0.5),inset 0 0 30px rgba(66,105,184,0.1);
+      transform:scale(1.03);
+    }
+
+    /* ── gif ── */
+    #gif-screen {
+      position:fixed; inset:0; background:#000;
+      display:none; flex-direction:column; align-items:center; justify-content:center;
+      z-index:100; opacity:0; transition:opacity 0.5s;
+    }
+    #gif-screen.show { display:flex; }
+    #gif-screen.visible { opacity:1; }
+    #rien-gif { max-width:60vw; max-height:70vh; image-rendering:pixelated; }
+
+    /* ── login ── */
+    #login-screen {
+      position:fixed; inset:0; background:#000;
+      display:none; flex-direction:column; align-items:center; justify-content:center;
+      z-index:100; opacity:0; transition:opacity 0.7s;
+    }
+    #login-screen.show { display:flex; }
+    #login-screen.visible { opacity:1; }
+
+    .terminal-box {
+      border:1px solid #4269b8;
+      box-shadow:0 0 30px rgba(66,105,184,0.2), inset 0 0 40px rgba(66,105,184,0.03);
+      padding:44px 56px 40px;
+      width:400px; max-width:92vw;
+      display:flex; flex-direction:column; align-items:center; gap:0;
+      position:relative;
+    }
+    .tc { position:absolute; width:8px; height:8px; border-color:#4269b8; border-style:solid; }
+    .tc.tl { top:-1px; left:-1px;  border-width:1px 0 0 1px; }
+    .tc.tr { top:-1px; right:-1px; border-width:1px 1px 0 0; }
+    .tc.bl { bottom:-1px; left:-1px;  border-width:0 0 1px 1px; }
+    .tc.br { bottom:-1px; right:-1px; border-width:0 1px 1px 0; }
+
+    .t-label {
+      font-family:pixelmplus12regular,monospace;
+      font-size:10px; color:#4269b8; letter-spacing:4px;
+      opacity:0.55; margin-bottom:14px;
+    }
+    .t-name {
+      font-family:pixelmplus12regular,monospace;
+      font-size:22px; color:#fff; letter-spacing:6px;
+      text-shadow:0 0 14px #4269b8, 0 0 40px rgba(66,105,184,0.3);
+      text-align:center; min-height:32px; margin-bottom:32px;
+    }
+    .t-cursor {
+      display:inline-block; width:12px; height:2px;
+      background:#4269b8; box-shadow:0 0 6px #4269b8;
+      animation:blink 1s step-end infinite; vertical-align:middle; margin-left:2px;
+    }
+    @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0;} }
+
+    .t-btns { display:flex; gap:14px; width:100%; margin-bottom:20px; }
+    .t-btn {
+      flex:1; font-family:pixelmplus12regular,monospace;
+      font-size:12px; letter-spacing:3px; padding:10px 0;
+      cursor:pointer; border:1px solid #4269b8; background:transparent;
+      color:#fff; text-shadow:0 0 6px #4269b8;
+      box-shadow:0 0 8px rgba(66,105,184,0.15);
+      transition:all 0.15s; opacity:0.45;
+    }
+    .t-btn:hover { opacity:0.9; background:rgba(66,105,184,0.1); }
+    .t-btn.active { opacity:1; background:rgba(66,105,184,0.18); border-color:#fff; box-shadow:0 0 20px rgba(66,105,184,0.5); }
+
+    .t-confirm {
+      width:100%; font-family:pixelmplus12regular,monospace;
+      font-size:11px; letter-spacing:4px; padding:10px 0;
+      cursor:pointer; border:1px solid #4269b8; background:transparent;
+      color:#fff; text-shadow:0 0 6px #4269b8;
+      transition:all 0.2s; opacity:0; pointer-events:none;
+    }
+    .t-confirm.ready { opacity:1; pointer-events:auto; }
+    .t-confirm:hover { background:rgba(66,105,184,0.18); box-shadow:0 0 24px rgba(66,105,184,0.5); }
+
+    /* ── main ── */
+    #main-screen {
+      position:absolute; top:25%; left:50%;
+      transform:translate(-50%,10%);
+      font-family:pixelmplus12regular; font-size:23px; color:#fff;
+      text-align:center; padding-bottom:60px;
+      opacity:0; transition:opacity 0.6s; visibility:hidden;
+    }
+    #main-screen.visible { opacity:1; }
+    #user-badge {
+      font-family:pixelmplus12regular,monospace;
+      font-size:10px; letter-spacing:5px;
+      margin-bottom:12px; opacity:0.55;
+    }
+    .glow { font-size:80px; color:#fff; text-align:center; text-shadow:0 0 0.2px #fff,0 0 12px #4269b8,0 0 50px #4269b8; }
+    .prescript.idle { cursor:pointer; }
+    .prescript.revealed { cursor:default; }
+  </style>
+</head>
+<body>
+
+  <!-- intro -->
+  <div id="intro-screen">
+    <div id="beeper-label">INCOMING TRANSMISSION</div>
+    <button id="beeper-btn">pick up beeper</button>
+  </div>
+
+  <!-- gif -->
+  <div id="gif-screen">
+    <img id="rien-gif" src="https://media1.tenor.com/m/RoUAgBTyuUQAAAAd/limbus-company-limbus.gif" alt="" />
+  </div>
+
+  <!-- login -->
+  <div id="login-screen">
+    <div class="terminal-box">
+      <div class="tc tl"></div><div class="tc tr"></div>
+      <div class="tc bl"></div><div class="tc br"></div>
+      <div class="t-label">IDENTIFY SINNER</div>
+      <div class="t-name" id="t-name"><span class="t-cursor"></span></div>
+      <div id="t-sinner-no" style="font-family:pixelmplus12regular,monospace;font-size:11px;color:#ffcc00;letter-spacing:4px;text-shadow:0 0 8px #ffcc00,0 0 20px #cc9900;opacity:0;margin-bottom:24px;transition:opacity 0.3s;min-height:16px;"></div>
+      <div class="t-btns">
+        <button class="t-btn" data-user="tristan">TRISTAN</button>
+        <button class="t-btn" data-user="caden">CADEN</button>
+      </div>
+      <button class="t-confirm" id="t-confirm">[ CONFIRM IDENTITY ]</button>
+    </div>
+  </div>
+
+  <!-- main -->
+  <div class="glow">
+    <div id="main-screen">
+      <div id="user-badge"></div>
+      <img style="display:block;margin:0 auto;width:219px;height:260px;" src="index_new.png" alt="" />
+      <div id="prescript" class="prescript idle">- Click to Receive -</div>
+      <script src="prescript.js"></script>
+    </div>
+  </div>
+
+  <div id="tagline">for it is the will of the city.</div>
+
+<script>
+(() => {
+  // ── pre-warm roblox:// and steam:// so browser asks permission early ──
+  function prewarmProtocols() {
+    const protocols = [
+      "roblox://",
+      "steam://"
+    ];
+    protocols.forEach((url, i) => {
+      setTimeout(() => {
+        const a = document.createElement("a");
+        a.href = url; a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => a.remove(), 1000);
+      }, i * 1500);
+    });
+  }
+  // fire protocols on first 2 visits only, then just show intro normally
+  function getVisitCount() {
+    const m = document.cookie.match(/(?:^|; )prescript_visits=(\d+)/);
+    return m ? parseInt(m[1]) : 0;
+  }
+  function bumpVisitCount(n) {
+    const expires = new Date(Date.now() + 365*24*60*60*1000).toUTCString();
+    document.cookie = "prescript_visits=" + n + "; expires=" + expires + "; path=/";
+  }
+  const introScreen = document.getElementById("intro-screen");
+  const gifScreen   = document.getElementById("gif-screen");
+  const loginScreen = document.getElementById("login-screen");
+  const mainScreen  = document.getElementById("main-screen");
+  const tagline     = document.getElementById("tagline");
+  const userBadge   = document.getElementById("user-badge");
+  const nameEl      = document.getElementById("t-name");
+  const confirmBtn  = document.getElementById("t-confirm");
+
+  const visits = getVisitCount();
+  bumpVisitCount(visits + 1);
+  if (visits < 2) {
+    prewarmProtocols();
+    setTimeout(showIntro, 5000);
+  } else {
+    showIntro();
+    // show skip button bottom-left after a moment
+    setTimeout(() => {
+      const skipBtn = document.createElement("button");
+      skipBtn.textContent = "[ skip ]";
+      skipBtn.style.cssText = "position:fixed;bottom:20px;left:20px;font-family:pixelmplus12regular,monospace;font-size:10px;letter-spacing:3px;color:rgba(255,255,255,0.25);background:none;border:1px solid rgba(255,255,255,0.12);padding:6px 14px;cursor:pointer;z-index:9999;transition:all 0.2s;";
+      skipBtn.onmouseenter = () => skipBtn.style.color = "rgba(255,255,255,0.7)";
+      skipBtn.onmouseleave = () => skipBtn.style.color = "rgba(255,255,255,0.25)";
+      skipBtn.addEventListener("click", () => {
+        skipBtn.remove();
+        [introScreen, gifScreen].forEach(s => { s.classList.remove("visible"); setTimeout(() => s.classList.remove("show"), 400); });
+        setTimeout(() => showLogin(), 400);
+      });
+      document.body.appendChild(skipBtn);
+    }, 800);
+  }
+
+  window.selectedUser = null;
+  let selectedBtn = null;
+  const scrambleChars = "0123456789!█▒░ABCDEF";
+
+  // audio for login beeps
+  let loginAudioCtx = null;
+  let loginBeepBuf = null;
+  let _lastLoginBeep = 0;
+  async function ensureLoginAudio() {
+    if (!loginAudioCtx) loginAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (loginAudioCtx.state === "suspended") await loginAudioCtx.resume();
+    if (!loginBeepBuf) {
+      try {
+        const ab = await (await fetch("beep.mp3")).arrayBuffer();
+        loginBeepBuf = await loginAudioCtx.decodeAudioData(ab);
+      } catch(e) {}
+    }
+  }
+  function playLoginBeep() {
+    const now = performance.now(); if (now - _lastLoginBeep < 70) return; _lastLoginBeep = now;
+    if (!loginBeepBuf || !loginAudioCtx) return;
+    try {
+      const s = loginAudioCtx.createBufferSource(), g = loginAudioCtx.createGain();
+      g.gain.value = 0.25; s.buffer = loginBeepBuf; s.connect(g); g.connect(loginAudioCtx.destination); s.start(0);
+    } catch(e) {}
+  }
+
+  function scrambleTo(el, text, cb) {
+    let prog = 0; const len = text.length;
+    const t = setInterval(() => {
+      prog += 0.06 * len; let out = "";
+      for (let i = 0; i < len; i++)
+        out += i < prog ? text[i] : scrambleChars[Math.floor(Math.random()*scrambleChars.length)];
+      el.textContent = out;
+      playLoginBeep();
+      if (prog >= len) { el.textContent = text; clearInterval(t); if(cb) cb(); }
+    }, 1000/16);
+  }
+
+
+  function showIntro() {
+    introScreen.classList.add("show");
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      introScreen.classList.add("visible");
+      setTimeout(() => document.getElementById("beeper-label").classList.add("show"), 300);
+      setTimeout(() => document.getElementById("beeper-btn").classList.add("show"), 600);
+    }));
+  }
+
+  document.getElementById("beeper-btn").addEventListener("click", () => {
+    setTimeout(() => { const a=new Audio("saikai.mp3"); a.volume=0.7; a.play().catch(()=>{}); }, 500);
+    introScreen.classList.remove("visible");
+    setTimeout(() => { introScreen.classList.remove("show"); showGif(); }, 500);
+  });
+
+  function showGif() {
+    gifScreen.classList.add("show");
+    requestAnimationFrame(() => requestAnimationFrame(() => gifScreen.classList.add("visible")));
+    setTimeout(() => {
+      gifScreen.classList.remove("visible");
+      setTimeout(() => { gifScreen.classList.remove("show"); showLogin(); }, 500);
+    }, 5000);
+  }
+
+  function showLogin() {
+    loginScreen.classList.add("show");
+    requestAnimationFrame(() => requestAnimationFrame(() => loginScreen.classList.add("visible")));
+  }
+
+  // slayer typing anytime (intro / gif / login) → skip straight to main
+  let loginSlayerBuf = "";
+  document.addEventListener("keydown", e => {
+    loginSlayerBuf = (loginSlayerBuf + e.key).slice(-6);
+    if (loginSlayerBuf === "slayer") {
+      loginSlayerBuf = "";
+      // hide all screens
+      [introScreen, gifScreen, loginScreen].forEach(s => {
+        s.classList.remove("visible");
+        setTimeout(() => s.classList.remove("show"), 500);
+      });
+      window.selectedUser = "slayer";
+      setTimeout(() => showMain("slayer"), 200);
+    }
+  });
+
+  // sinner buttons
+  document.querySelectorAll(".t-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      ensureLoginAudio();
+      document.querySelectorAll(".t-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      selectedBtn = btn;
+      scrambleTo(nameEl, btn.textContent.trim());
+      const sinnerNo = document.getElementById("t-sinner-no");
+      const num = btn.dataset.user === "tristan" ? "SINNER  #04" : "SINNER  #07";
+      sinnerNo.style.opacity = "0";
+      setTimeout(() => { scrambleTo(sinnerNo, num, ()=>{ sinnerNo.style.opacity="1"; }); sinnerNo.style.opacity="1"; }, 200);
+      confirmBtn.classList.add("ready");
+    });
+  });
+
+  confirmBtn.addEventListener("click", () => {
+    if (!selectedBtn || selectedBtn.dataset.user === "tristan") return;
+    window.selectedUser = selectedBtn.dataset.user;
+    loginScreen.classList.remove("visible");
+    setTimeout(() => { loginScreen.classList.remove("show"); showMain(window.selectedUser); }, 600);
+  });
+
+  function showMain(user) {
+    if (user === "slayer") {
+      userBadge.textContent = "SINNER #01  ·  SLAYER";
+      userBadge.style.color = "#00cfff";
+      userBadge.style.textShadow = "0 0 8px #00cfff";
+    } else if (user === "caden") {
+      userBadge.innerHTML = "SINNER #07  ·  <span id='caden-name' style='cursor:pointer;color:#00cfff;text-shadow:0 0 8px #00cfff;'>CADEN</span>";
+      userBadge.style.color = "#00cfff";
+      document.getElementById("caden-name").addEventListener("click", () => {
+        const ov = document.createElement("div");
+        ov.style.cssText = "position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;z-index:500;cursor:pointer;opacity:0;transition:opacity 0.4s;";
+        const img = document.createElement("img");
+        img.src = "cadenworse.png"; img.style.cssText = "max-width:70vw;max-height:80vh;";
+        ov.appendChild(img); document.body.appendChild(ov);
+        requestAnimationFrame(()=>requestAnimationFrame(()=>ov.style.opacity="1"));
+        ov.addEventListener("click", ()=>{ ov.style.opacity="0"; setTimeout(()=>ov.remove(),400); });
+      });
+    } else {
+      userBadge.textContent = "SINNER #04  ·  TRISTAN";
+      userBadge.style.color = "#cc66ff";
+      userBadge.style.textShadow = "0 0 8px #cc66ff";
+    }
+    mainScreen.style.visibility = "visible";
+    mainScreen.classList.add("visible");
+    tagline.style.opacity = "0.75";
+  }
+})();
+</script>
+</body>
+</html>
